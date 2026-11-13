@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from typing import cast
@@ -100,3 +101,76 @@ def test_ty_diagnostic_lines_capture_rule_errors_only() -> None:
     )
 
     assert _diagnostic_lines("ty", output, "negative.py") == {6: [output.splitlines()[0]]}
+
+
+@pytest.mark.parametrize("omitted", ["mypy", "pyright", "ty"])
+def test_required_checker_fails_before_target_or_checker_execution(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    omitted: str,
+) -> None:
+    document = _document()
+    verification = cast(dict[str, object], document["verification"])
+    verification["typing_checkers"] = [
+        checker for checker in ("mypy", "pyright", "ty") if checker != omitted
+    ]
+    (tmp_path / "stub-quality.json").write_text(json.dumps(document), encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "check_typing_fixtures",
+            "--root",
+            str(tmp_path),
+            "--require-checker",
+            "mypy",
+            "--require-checker",
+            "pyright",
+            "--require-checker",
+            "ty",
+        ],
+    )
+
+    def unexpected_target(target: Path) -> str:
+        pytest.fail("target must not execute when a required checker is omitted")
+
+    monkeypatch.setattr(check_typing_fixtures, "_target_version", unexpected_target)
+    with pytest.raises(SystemExit) as error:
+        check_typing_fixtures.main()
+    assert error.value.code == 2
+    assert f"required typing checkers missing from configuration: ['{omitted}']" in (
+        capsys.readouterr().err
+    )
+
+
+def test_required_checkers_execute_complete_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "stub-quality.json").write_text(json.dumps(_document()), encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "check_typing_fixtures",
+            "--root",
+            str(tmp_path),
+            "--require-checker",
+            "mypy",
+            "--require-checker",
+            "pyright",
+            "--require-checker",
+            "ty",
+        ],
+    )
+    monkeypatch.setattr(check_typing_fixtures, "_target_version", lambda target: "3.12")
+    calls: list[str] = []
+
+    def check(root: Path, config: FixtureConfig, checker: str, target: Path, version: str) -> bool:
+        calls.append(checker)
+        return True
+
+    monkeypatch.setattr(check_typing_fixtures, "_check", check)
+    assert check_typing_fixtures.main() == 0
+    assert calls == ["mypy", "pyright", "ty"]

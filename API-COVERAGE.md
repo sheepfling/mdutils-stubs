@@ -68,7 +68,7 @@ python -m tests.runtime_api
 python -m mypy.stubtest --allowlist stubtest-allowlist.txt mdutils
 ```
 
-The optional Alphus profile runs the API audit against the selected stub tree
+The shared Alphus profile runs the API audit against the selected stub tree
 and installed runtime. The native pytest suite exercises the runtime module;
 the typing runner invokes each checker without a shell and verifies the exact
 expected negative fixture diagnostics.

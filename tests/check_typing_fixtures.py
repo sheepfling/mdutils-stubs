@@ -262,12 +262,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--target-python", type=Path, default=Path(sys.executable))
+    parser.add_argument(
+        "--require-checker",
+        action="append",
+        choices=("mypy", "pyright", "ty"),
+        default=[],
+        help="Fail if this checker is omitted from the configuration (repeatable)",
+    )
     args = parser.parse_args()
     root = args.root.expanduser().resolve()
     target = args.target_python.expanduser().absolute()
     config_path = root / "stub-quality.json"
     try:
         config = _parse_config(json.loads(config_path.read_text(encoding="utf-8")))
+        missing = sorted(set(args.require_checker) - set(config.typing_checkers))
+        if missing:
+            raise ValueError(f"required typing checkers missing from configuration: {missing}")
         version = _target_version(target)
         for checker in config.typing_checkers:
             if not _check(root, config, checker, target, version):

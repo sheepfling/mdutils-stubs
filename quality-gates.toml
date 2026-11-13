@@ -109,13 +109,18 @@ kind = "command"
 name = "Python format"
 argv = ["{python}", "-m", "ruff", "format", "--check", "."]
 
+[[orchestration.steps]]
+kind = "command"
+name = "Python tooling types"
+argv = ["{python}", "-m", "mypy", "tests/ci.py", "tests/check_typing_fixtures.py"]
+
 [[orchestration.profiles]]
 name = "stubs"
 steps = ["Build and verify the installed consumer surface"]
 
 [[orchestration.profiles]]
 name = "python"
-steps = ["Python lint", "Python format"]
+steps = ["Python lint", "Python format", "Python tooling types"]
 
 [[orchestration.profiles]]
 name = "markdown"

@@ -129,10 +129,10 @@ recursive_list_items: list[_ListItem] = [
     ["nested", ["deeper"]],
 ]
 helper_list_items: list[str] = [
-    TextUtilsClass.bold("Important"),
-    TextUtilsClass.text_external_link("docs", "https://example.com"),
-    Inline.new_link("https://example.com", text="site"),
-    ImageClass.new_inline_image("diagram", "diagram.png"),
+    assert_type(TextUtilsClass.bold("Important"), str),
+    assert_type(TextUtilsClass.text_external_link("docs", "https://example.com"), str),
+    assert_type(Inline.new_link("https://example.com", text="site"), str),
+    assert_type(ImageClass.new_inline_image("diagram", "diagram.png"), str),
 ]
 assert_type(document.new_list(flat_list_items), None)
 assert_type(document.new_list(recursive_list_items), None)
@@ -205,11 +205,11 @@ assert_type(MDCheckbox(helper_list_items, checked=True).get_md(), str)
 assert_type(
     MDListClass(
         [
-            TextUtilsClass.bold("Important"),
+            assert_type(TextUtilsClass.bold("Important"), str),
             [
-                TextUtilsClass.text_external_link("docs", "https://example.com"),
-                Inline.new_link("https://example.com", text="site"),
-                ImageClass.new_inline_image("diagram", "diagram.png"),
+                assert_type(TextUtilsClass.text_external_link("docs", "https://example.com"), str),
+                assert_type(Inline.new_link("https://example.com", text="site"), str),
+                assert_type(ImageClass.new_inline_image("diagram", "diagram.png"), str),
             ],
         ]
     ).get_md(),
@@ -218,11 +218,11 @@ assert_type(
 assert_type(
     MDCheckbox(
         [
-            TextUtilsClass.bold("Important"),
+            assert_type(TextUtilsClass.bold("Important"), str),
             [
-                TextUtilsClass.text_external_link("docs", "https://example.com"),
-                Inline.new_link("https://example.com", text="site"),
-                ImageClass.new_inline_image("diagram", "diagram.png"),
+                assert_type(TextUtilsClass.text_external_link("docs", "https://example.com"), str),
+                assert_type(Inline.new_link("https://example.com", text="site"), str),
+                assert_type(ImageClass.new_inline_image("diagram", "diagram.png"), str),
             ],
         ],
         checked=True,
@@ -232,11 +232,11 @@ assert_type(
 assert_type(
     document.new_list(
         [
-            TextUtilsClass.bold("Important"),
+            assert_type(TextUtilsClass.bold("Important"), str),
             [
-                TextUtilsClass.text_external_link("docs", "https://example.com"),
-                Inline.new_link("https://example.com", text="site"),
-                ImageClass.new_inline_image("diagram", "diagram.png"),
+                assert_type(TextUtilsClass.text_external_link("docs", "https://example.com"), str),
+                assert_type(Inline.new_link("https://example.com", text="site"), str),
+                assert_type(ImageClass.new_inline_image("diagram", "diagram.png"), str),
             ],
         ]
     ),
@@ -245,11 +245,11 @@ assert_type(
 assert_type(
     document.new_checkbox_list(
         [
-            TextUtilsClass.bold("Important"),
+            assert_type(TextUtilsClass.bold("Important"), str),
             [
-                TextUtilsClass.text_external_link("docs", "https://example.com"),
-                Inline.new_link("https://example.com", text="site"),
-                ImageClass.new_inline_image("diagram", "diagram.png"),
+                assert_type(TextUtilsClass.text_external_link("docs", "https://example.com"), str),
+                assert_type(Inline.new_link("https://example.com", text="site"), str),
+                assert_type(ImageClass.new_inline_image("diagram", "diagram.png"), str),
             ],
         ],
         checked=True,
