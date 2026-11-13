@@ -10,3 +10,6 @@ dist/
 .ruff_cache/
 .coverage
 .venv/
+
+.venv-checker/
+.venv-target/

@@ -1,27 +1,52 @@
 # mdutils-stubs
 
-PEP 561 type stubs for [mdutils](https://github.com/didix21/mdutils), a Python
+PEP 561 stubs for [mdutils](https://github.com/didix21/mdutils), a Python
 library for generating Markdown files.
 
-## Supported versions
+## Compatibility
 
-The initial candidate targets exactly **mdutils 1.8.1** and Python
-**3.10–3.14**. The runtime dependency is pinned to `mdutils==1.8.1`; no wider
-runtime range is claimed. The version format follows
-`RUNTIME_MAJOR.RUNTIME_MINOR.RUNTIME_PATCH.STUB_REV`, so the first tag is
-`v1.8.1.0`. Versions are derived from Git tags with `setuptools-scm`.
+The supported runtime baseline is exactly mdutils 1.8.1. The distribution pins
+that runtime version and declares Python >=3.10,<4.0. No compatibility with
+other mdutils releases is implied.
 
-| mdutils version | Status | Evidence |
-| --- | --- | --- |
-| 1.8.1 | Initial supported baseline | Runtime source signatures and consumer fixtures |
-| 1.8.0 | Not supported yet | Source signatures match 1.8.1; full installed-wheel checks are still required before widening |
-| 1.8.2 and later | Not supported yet | Review and test each upstream release before changing the dependency bound |
+The stubs describe the public package surface and preserve package exports and
+aliases. See [API coverage](API-COVERAGE.md) for the audit scope and reproducible
+checks.
 
-The stubs cover the public package exports and classes listed in
-[API-COVERAGE.md](API-COVERAGE.md). They are based on the upstream 1.8.1 source
-tag at commit `170f7d040ea598672c53015a5db4fab868dacba0`, including its
-package-level re-exports. In that release, `mdutils.TextUtils` is the
-`TextUtils` class; `MdUtils.textUtils` stores that class object.
+## List items
+
+MDList, MDCheckbox, MdUtils.new_list, and MdUtils.new_checkbox_list accept
+string leaves and recursively nested lists. Formatting, link, and image helpers
+return strings, so their results can be used as list items. Arbitrary non-string
+objects are outside the supported contract.
+
+```python
+from mdutils import MdUtils, TextUtils
+from mdutils.tools.Image import Image
+from mdutils.tools.Link import Inline
+
+items = [
+    TextUtils.bold("Important"),
+    Inline.new_link("https://example.com", text="docs"),
+    Image.new_inline_image("diagram", "diagram.png"),
+]
+MdUtils("out").new_list(items)
+```
+
+Runtime and type-checking fixtures verify these helper-generated list entries.
+Nested entries must be actual lists; a tuple or other sequence nested within a
+list is not supported. For a separately annotated recursive variable, define a
+recursive alias so list invariance does not widen nested values to unsupported
+sequences:
+
+```python
+from mdutils import MdUtils
+from typing import TypeAlias
+
+ListItem: TypeAlias = str | list["ListItem"]
+items: list[ListItem] = ["parent", ["child", ["grandchild"]]]
+MdUtils("out").new_list(items)
+```
 
 ## Installation
 
@@ -29,53 +54,50 @@ package-level re-exports. In that release, `mdutils.TextUtils` is the
 python -m pip install mdutils-stubs
 ```
 
-The stub distribution installs alongside the runtime package and is discovered
-automatically by mypy and Pyright. This is a complete stub-only distribution,
-so it does not include a `py.typed` marker.
+The stub distribution installs alongside mdutils and is discovered automatically
+by MyPy, Pyright, and ty. It is a complete stub-only distribution, so it does not
+include a py.typed marker.
 
-## Local checks
+## Local CI
 
-Use Python 3.12 for the current quality baseline. In a clean environment, install
-the package and development tools, then run:
+See [Development and verification](DEVELOPMENT.md) for the common Alphus
+v0.0.3 checker/target setup and commands. Package-specific API inventories,
+runtime assertions and packaging checks remain here. The native fixture runner
+is retained during parity migration.
 
-```shell
-python -m pip install ".[dev]" -r requirements/compatibility.txt
-SETUPTOOLS_SCM_PRETEND_VERSION=1.8.1.0 python -m build
-python -m pip install --no-deps --force-reinstall dist/mdutils_stubs-*.whl
-ruff check .
-ruff format --check .
-scripts/check-typing-fixtures.sh
-python tests/runtime_api.py
-stubtest --allowlist stubtest-allowlist.txt mdutils
-twine check dist/*
-```
+## Source policy selection
 
-The wheel is installed into the consumer environment before type checking. The
-positive fixture must pass; the negative fixture must produce diagnostics from
-both checkers. Runtime behavior tests cover signatures, re-exports, table
-alignment with `None`, marker replacement, and methods whose runtime return is
-`None`.
+[quality-gates.toml](quality-gates.toml) retains the optional `stub-package`
+source-policy profile. The default `check` profile runs the stub verifier,
+native Python lint/format checks, and native Markdown checks; any failing stage
+fails that selection. The `stub-package` profile is excluded from the default
+selection.
 
 ## Maintenance
 
-The candidate includes Dependabot configuration for a weekly check of the exact
-`mdutils` compatibility pin, with at most one version-update pull request open.
-Scheduled checks begin only after GitHub accepts this configuration in the
-repository. A Dependabot update only proposes a runtime version change; it does
-not update the stubs or establish compatibility. Before accepting a runtime
-bump, compare the upstream public API and run the full local gate against a clean
-wheel install, including mypy, Pyright, stubtest, runtime checks, and wheel/sdist
-validation. Update the supported version table and dependency bound only after
-those checks pass.
+Review each proposed mdutils version change against its public source and run
+the local API, typing, runtime, and packaging checks before widening the
+compatibility pin. A dependency update by itself does not establish stub
+compatibility.
 
-The candidate defines one lightweight verification workflow after a pull
-request is merged, plus manual dispatch. Local checks are the pre-merge gate.
-There is no push-triggered or pull-request-opened workflow and no package
-publication job.
+There is no package publication job. Merging or publishing remains a separate
+release decision.
 
 ## Attribution and license
 
-These declarations describe the public API of the MIT-licensed
-[didix21/mdutils](https://github.com/didix21/mdutils), specifically its
-[`v1.8.1` source](https://github.com/didix21/mdutils/tree/v1.8.1). The stub
-package does not copy the upstream runtime implementation. See [LICENSE](LICENSE).
+These declarations describe the public API of MIT-licensed
+[didix21/mdutils](https://github.com/didix21/mdutils). The stub package does not
+copy the upstream runtime implementation. See [LICENSE](LICENSE).
+
+### Shared Alphus verification
+
+Alphus is maintainer tooling and is not installed by consumers of `mdutils-stubs`.
+Its Git dependency is pinned to `v0.0.3` in `dev`; `dev-experimental` retains the
+same pin as a compatibility alias. Target-environment commands and profile
+selection are documented in [ALPHUS-VERIFICATION.md](docs/ALPHUS-VERIFICATION.md).
+
+The hosted workflow uses shared gates on Python targets 3.10–3.15, including
+installed-wheel consumer checks, positive and expected-negative typing fixtures,
+pytest runtime probes, native stubtest, and package builds. The native fixture
+runner remains an additional parity lane. Python 3.15 is a compatibility target;
+local verification does not establish a hosted matrix run or change support metadata.
